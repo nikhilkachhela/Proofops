@@ -1,0 +1,44 @@
+<html><head><meta charset='utf-8'><style>
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box} body{margin:0;font-family:'DejaVu Sans',Helvetica,Arial,sans-serif;color:#1A2430}
+.s{width:1280px;height:720px;padding:56px 64px;page-break-after:always;position:relative;background:#FBFBF9}
+h2{font-family:'DejaVu Serif',Georgia,serif;font-size:32px;margin:0 0 22px;line-height:1.15}
+.foot{position:absolute;bottom:22px;left:64px;right:64px;font-size:12px;color:#7A8590;display:flex;justify-content:space-between}
+.row{display:flex;gap:14px;align-items:stretch}
+.card{background:#EEF1F2;border-radius:8px;padding:18px 20px}
+.big{font-family:'DejaVu Serif',Georgia,serif;font-size:54px;font-weight:bold;color:#3F6A6D;line-height:1}
+.lbl{font-size:14.5px;color:#4A5662;margin-top:6px;line-height:1.35}
+.who{font-size:16px;font-weight:bold;margin-bottom:8px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #D5DBDF;vertical-align:top}
+th{background:#2E3B44;color:#fff;font-size:14px}
+td.n,th.n{text-align:right}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style></head><body><div class='s'><h2>Research paper: MetaRCA (FSE 2026), what we read</h2><div class='row' style='gap:24px'><div style='flex:1'>
+<div class='card' style='font-size:16px;line-height:1.5'><b>Problem it solves:</b> finding the root cause of failures in cloud systems with thousands of services, fast and on systems it has never seen.</div>
+<div class='card' style='margin-top:14px;font-size:16px;line-height:1.5'><b>Key idea:</b> learn cause-and-effect knowledge once, at the level of <b>component types</b> (&ldquo;a slow database slows its callers&rdquo;), store it as a <b>Meta Causal Graph</b>, and reuse it on any incident.</div>
+<div class='card' style='margin-top:14px;font-size:16px;line-height:1.5'><b>Their outcome:</b> on 252 public and 59 production failures, right service first 66% of the time vs 38% for the best baseline, in under a second.</div></div>
+<div style='flex:1'><table><tr><th>#</th><th>Building block</th></tr>
+<tr><td>1</td><td><b>Metadata ontology:</b> component types, their metrics, and connection patterns (invoke, runs on)</td></tr>
+<tr><td>2</td><td><b>LLM bootstrapping:</b> proposes type-level causal edges, each starting at belief 0.5</td></tr>
+<tr><td>3</td><td><b>Evidence evolution:</b> Bayesian updates; past fault reports count 10&times; more than statistics</td></tr>
+<tr><td>4</td><td><b>Instantiation:</b> copy the type-level graph onto the live incident; prune weak edges (&lt; 0.3)</td></tr>
+<tr><td>5</td><td><b>Ranking:</b> push blame back from symptoms to causes</td></tr></table></div></div><div class='foot'><span>Liang, Chen, Tian, et al. FSE 2026. arXiv:2603.02032</span><span>1</span></div></div><div class='s'><h2>Paper as code: MetaRCA-lite on our 60 incidents</h2><div class='row' style='gap:24px'><div style='flex:1'>
+<div class='card' style='font-size:15px;line-height:1.5'><b>What we built</b> (research/metarca/metarca_lite.py): all five blocks on our Neo4j graph. Simplifications we chose: rule-generated edges instead of an LLM, and our 4 dev incidents as the &ldquo;fault reports&rdquo; (the paper had 563).</div>
+<div class='row' style='gap:14px;margin-top:14px'><div class='card' style='flex:1'><div class='big' style='font-size:42px'>14/60</div><div class='lbl'>incidents it can run on at all (it needs metric anomalies)</div></div>
+<div class='card' style='flex:1'><div class='big' style='font-size:42px'>0.77</div><div class='lbl'>strongest learned edge: callee CPU throttling &rarr; caller p95 latency</div></div></div></div>
+<div style='flex:1'><table><tr><th>10 held-out incidents with metrics</th><th class='n'>Correct component</th></tr>
+<tr><td>MetaRCA-lite, rank 1</td><td class='n'><b>1/10</b></td></tr>
+<tr><td>MetaRCA-lite, top 3</td><td class='n'><b>5/10</b></td></tr>
+<tr><td>ProofOps, rank 1</td><td class='n'><b>5/10</b></td></tr>
+<tr><td>ProofOps re-ranked by MetaRCA-lite</td><td class='n'>1/10</td></tr></table>
+<div class='card' style='margin-top:14px;font-size:14.5px;line-height:1.5;background:#F6E6C4'><b>Why rank 1 fails:</b> a node's network blip comes first in every slowdown case. Learning from timing alone strengthened the wrong edges and pushed blame onto the node.</div></div></div><div class='foot'><span>Learned meta-graph stored in Neo4j: (:MetaNode)-[:META_CAUSES {belief}]->(:MetaNode)</span><span>2</span></div></div><div class='s'><h2>What we learned, and how we are adapting it to ProofOps</h2><div class='row' style='gap:22px'><div style='flex:1'><div class='who' style='font-size:17px'>What we learned</div>
+<table><tr><td><b>Metrics alone miss most Kubernetes faults</b>: only 23% of incidents have any metric signal</td></tr>
+<tr><td><b>&ldquo;Came first&rdquo; is not &ldquo;caused it&rdquo;</b>: the method needs a large history of expert reports to correct timing evidence</td></tr>
+<tr><td><b>Ranking is not proof</b>: the right answer is often in its top 3; the evidence contract picks it better</td></tr>
+<tr><td><b>Type-level knowledge is reusable</b>: learned edges read like an SRE's rules of thumb</td></tr>
+<tr><td><b>Code defects look like performance in metrics</b>: same limit we have</td></tr></table></div>
+<div style='flex:1'><div class='who' style='font-size:17px'>How we adapt it</div>
+<div class='card' style='font-size:15px;line-height:1.5'><b>1. Learned corroboration:</b> evidence must follow a learned type-level edge, not just any signal, to cut our 1-in-5 wrong-but-proven verdicts.</div>
+<div class='card' style='margin-top:10px;font-size:15px;line-height:1.5'><b>2. Beliefs, not yes/no:</b> each evidence item gets a confidence that updates as incidents are resolved.</div>
+<div class='card' style='margin-top:10px;font-size:15px;line-height:1.5'><b>3. Extension:</b> a meta causal graph over events and configuration (missing account &rarr; FailedCreate &rarr; no endpoints), covering the 77% that metrics miss.</div></div></div><div class='foot'><span>Code, results and write-up: github.com/nikhilkachhela/Proofops/tree/main/research/metarca</span><span>3</span></div></div></body></html>

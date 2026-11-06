@@ -70,3 +70,8 @@ MATCH p = (:MetaNode)-[r:META_CAUSES]->(:MetaNode) WHERE r.belief > 0.6 RETURN p
 3. **Learning from resolved incidents.** Every incident an engineer confirms becomes a "report" that strengthens the patterns. This is MetaRCA's evolution loop, applied to our evidence.
 
 **Extension to related areas:** a meta causal graph over **events and configuration state**, not just metrics. For example: Deployment uses a missing ServiceAccount → ReplicaSet FailedCreate → Service has no endpoints. That covers the 77% of incidents MetaRCA cannot see.
+
+## Files
+
+- `MetaRCA_Research_Slides.pdf`: the 3 slides for class (source: `slides.html`)
+- `metarca_lite.py`: the implementation; `results.md` / `results.json`: its output
