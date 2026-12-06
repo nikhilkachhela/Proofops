@@ -1,0 +1,25 @@
+  (daily free quota used up for gemini-3.5-flash-lite; switching to gemini-3.1-flash-lite)
+
+[1] run_cypher: MATCH (s:Service {case_id:'C06'}) WHERE s.has_endpoints = false RETURN s.name, s.selector
+    -> [{"s.name": "currencyservice", "s.selector": "app=currencyservice"}]
+
+[2] run_cypher: MATCH (d:Deployment {case_id:'C06'}) WHERE d.name = 'currencyservice' RETURN d.name, d.replicas, d.ready, d.available
+    -> [{"d.name": "currencyservice", "d.replicas": "1 desired | 0 updated | 0 total | 0 available | 1 unavailable", "d.ready": "0/1", "d.available": "0"}]
+
+[3] run_cypher: MATCH (e:Event {case_id:'C06', type:'Warning'})-[:ABOUT]->(r) WHERE r.name CONTAINS 'currencyservice' RETURN e.reason, e.message, e.count
+    -> [{"e.reason": "FailedCreate", "e.message": "Error creating: pods \"currencyservice-d98678d66-\" is forbidden: error looking up service account boutique/currencyservices: serviceaccount \"currencyservices\" not found", "e.count": 15}]
+
+[4] run_cypher: MATCH (d:Deployment {case_id:'C06', name:'currencyservice'})-[:USES_ACCOUNT]->(sa:ServiceAccount) RETURN sa.name, sa.exists
+    -> [{"sa.name": "currencyservices", "sa.exists": false}]
+
+[5] check_contract: C06 app/currencyservice AdmissionFault
+    -> {"status": "SUPPORTED", "missing": [], "observed": "deployment uses service account 'currencyservices', which does not exist", "evidence": [{"type": "TemporalPrecedence", "detail": "cause 2025-11-28T07:40:38+00:00 <= first symptom 2025-11-28T07:40:49+00:00 (+/-60 s)", "source": ["C06|Event|currencys...
+
+=== DIAGNOSIS (gemini-3.1-flash-lite, 9s, 5 tool calls) ===
+{
+  "cause_object": "app/currencyservice",
+  "fault_class": "AdmissionFault",
+  "proven": true,
+  "missing": [],
+  "explanation": "The currencyservice deployment is failing to create pods because it references a non-existent service account named 'currencyservices'. This AdmissionFault prevents the service from starting, leading to a lack of endpoints and subsequent unavailability for dependent services like the frontend."
+}

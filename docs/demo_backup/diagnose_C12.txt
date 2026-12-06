@@ -1,0 +1,62 @@
+  (daily free quota used up for gemini-3.5-flash-lite; switching to gemini-3.1-flash-lite)
+
+[1] run_cypher: MATCH (s:Service {case_id:'C12'}) RETURN s.name, s.has_endpoints, s.selector
+    -> [{"s.name": "adservice", "s.has_endpoints": true, "s.selector": "app=adservice"}, {"s.name": "cartservice", "s.has_endpoints": true, "s.selector": "app=cartservice"}, {"s.name": "checkoutservice", "s.has_endpoints": true, "s.selector": "app=checkoutservice"}, {"s.name": "currencyservice", "s.has_end...
+
+[2] run_cypher: MATCH (d:Deployment {case_id:'C12'})-[:OWNS]->(rs:ReplicaSet)-[:OWNS]->(p:Pod) WHERE d.name = 'recommendationservice' RETURN d.name, d.ready, d.replicas, p.name, p.status, p.ready, p.restarts
+    -> []  (0 rows: check label, property and relationship names against the schema)
+
+[3] run_cypher: MATCH (s:Service {case_id:'C12'}) RETURN s.name, s.has_endpoints, s.selector
+    -> [{"s.name": "adservice", "s.has_endpoints": true, "s.selector": "app=adservice"}, {"s.name": "cartservice", "s.has_endpoints": true, "s.selector": "app=cartservice"}, {"s.name": "checkoutservice", "s.has_endpoints": true, "s.selector": "app=checkoutservice"}, {"s.name": "currencyservice", "s.has_end...
+
+[4] run_cypher: MATCH (d:Deployment {case_id:'C12'})-[:OWNS]->(rs:ReplicaSet)-[:OWNS]->(p:Pod) WHERE d.name = 'recommendationservice' RETURN d.name, d.ready, d.replicas, p.name, p.status, p.ready, p.restarts
+    -> []  (0 rows: check label, property and relationship names against the schema)
+
+[5] run_cypher: MATCH (d:Deployment {case_id:'C12'}) RETURN d.name, d.ready, d.replicas
+    -> [{"d.name": "adservice", "d.ready": "1/1", "d.replicas": "1 desired | 1 updated | 1 total | 1 available | 0 unavailable"}, {"d.name": "cartservice", "d.ready": "1/1", "d.replicas": "1 desired | 1 updated | 1 total | 1 available | 0 unavailable"}, {"d.name": "checkoutservice", "d.ready": "1/1", "d.re...
+
+[6] run_cypher: MATCH (e:Event {case_id:'C12'})-[:ABOUT]->(obj) WHERE obj.name CONTAINS 'recommendation' RETURN e.reason, e.message, e.count, e.last_seen_approx
+    -> [{"e.reason": "ScalingReplicaSet", "e.message": "Scaled up replica set recommendationservice-7595cbfcbd to 1", "e.count": 1, "e.last_seen_approx": "2025-11-28T07:57:28+00:00"}, {"e.reason": "FailedCreate", "e.message": "Error creating: pods \"recommendationservice-7595cbfcbd-\" is forbidden: error l...
+
+[7] check_contract: C12 app/recommendationservice AdmissionFault
+    -> {"status": "PLAUSIBLE", "missing": ["CorroboratingSignal"], "observed": "deployment uses service account 'recommendservices', which does not exist", "evidence": [{"type": "TemporalPrecedence", "detail": "cause 2025-11-28T07:57:23+00:00 <= first symptom 2025-11-28T07:57:35+00:00 (+/-60 s)", "source":...
+
+[8] run_cypher: MATCH (l:LogSignal {case_id:'C12'})-[:ABOUT]->(s:Service {name:'recommendationservice'}) RETURN l.sample, l.count
+    -> []  (0 rows: check label, property and relationship names against the schema)
+
+[9] run_cypher: MATCH (l:LogSignal {case_id:'C12'}) RETURN l.service, l.sample, l.count
+    -> [{"l.service": "frontend", "l.sample": "Failed to fetch the name of the cluster in which the pod is runningmetadata: GCE metadata \"instance/attributes/cluster-name\" not defined", "l.count": 1}, {"l.service": "frontend", "l.sample": "Failed to fetch the Zone of the node where the pod is scheduledme...
+
+[10] run_cypher: MATCH (l:LogSignal {case_id:'C12'})-[:EMITTED_BY]->(s:Service {name:'frontend'}) RETURN l.sample, l.count
+    -> [{"l.sample": "Failed to fetch the name of the cluster in which the pod is runningmetadata: GCE metadata \"instance/attributes/cluster-name\" not defined", "l.count": 1}, {"l.sample": "Failed to fetch the Zone of the node where the pod is scheduledmetadata: GCE metadata \"instance/zone\" not defined...
+
+[11] run_cypher: MATCH (e:Event {case_id:'C12', reason:'FailedCreate'}) RETURN e.message
+    -> [{"e.message": "Error creating: pods \"adservice-64ddc5c766-\" is forbidden: error looking up service account boutique/adservice: serviceaccount \"adservice\" not found"}, {"e.message": "Error creating: pods \"cartservice-79b49f5555-\" is forbidden: error looking up service account boutique/cartserv...
+
+[12] run_cypher: MATCH (sa:ServiceAccount {case_id:'C12'}) RETURN sa.name, sa.exists
+    -> [{"sa.name": "adservice", "sa.exists": true}, {"sa.name": "cartservice", "sa.exists": true}, {"sa.name": "checkoutservice", "sa.exists": true}, {"sa.name": "currencyservice", "sa.exists": true}, {"sa.name": "default", "sa.exists": true}, {"sa.name": "emailservice", "sa.exists": true}, {"sa.name": "f...
+
+[13] run_cypher: MATCH (d:Deployment {case_id:'C12', name:'recommendationservice'})-[:USES_ACCOUNT]->(sa:ServiceAccount) RETURN d.name, sa.name, sa.exists
+    -> [{"d.name": "recommendationservice", "sa.name": "recommendservices", "sa.exists": false}]
+
+[14] check_contract: C12 app/recommendationservice AdmissionFault
+    -> {"status": "PLAUSIBLE", "missing": ["CorroboratingSignal"], "observed": "deployment uses service account 'recommendservices', which does not exist", "evidence": [{"type": "TemporalPrecedence", "detail": "cause 2025-11-28T07:57:23+00:00 <= first symptom 2025-11-28T07:57:35+00:00 (+/-60 s)", "source":...
+
+[15] run_cypher: MATCH (l:LogSignal {case_id:'C12'})-[:ABOUT]->(s:Service {name:'recommendationservice'}) RETURN l.sample, l.count
+    -> []  (0 rows: check label, property and relationship names against the schema)
+
+[16] run_cypher: MATCH (l:LogSignal {case_id:'C12'}) RETURN l.service, l.sample, l.count
+    -> [{"l.service": "frontend", "l.sample": "Failed to fetch the name of the cluster in which the pod is runningmetadata: GCE metadata \"instance/attributes/cluster-name\" not defined", "l.count": 1}, {"l.service": "frontend", "l.sample": "Failed to fetch the Zone of the node where the pod is scheduledme...
+Warning: there are non-text parts in the response: ['function_call'], returning concatenated text result from text parts. Check the full candidates.content.parts accessor to get the full model response.
+
+=== DIAGNOSIS (gemini-3.1-flash-lite, 60s, 16 tool calls) ===
+{
+  "cause_object": "app/recommendationservice",
+  "fault_class": "AdmissionFault",
+  "proven": false,
+  "missing": [
+    "CorroboratingSignal"
+  ],
+  "explanation": "The deployment 'recommendationservice' is failing to create pods because it references a non-existent ServiceAccount 'recommendservices'. While this AdmissionFault is confirmed by 'FailedCreate' events, the contract check remains 'PLAUSIBLE' because there are no direct error logs from the 'recommendationservice' service itself to corroborate the impact, as the service never successfully started.",
+  "contract_status": "PLAUSIBLE"
+}

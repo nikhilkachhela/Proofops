@@ -1,0 +1,33 @@
+  (daily free quota used up for gemini-3.5-flash-lite; switching to gemini-3.1-flash-lite)
+
+[1] run_cypher: MATCH (s:Service {case_id:'C12'}) RETURN s.name, s.has_endpoints, s.endpoints
+    -> [{"s.name": "adservice", "s.has_endpoints": true, "s.endpoints": "172.20.2.53:9555"}, {"s.name": "cartservice", "s.has_endpoints": true, "s.endpoints": "172.20.1.215:7070"}, {"s.name": "checkoutservice", "s.has_endpoints": true, "s.endpoints": "172.20.2.54:5050"}, {"s.name": "currencyservice", "s.ha...
+
+[2] run_cypher: MATCH (d:Deployment {case_id:'C12'})-[:OWNS]->(rs:ReplicaSet)-[:OWNS]->(p:Pod) WHERE d.name = 'recommendationservice' RETURN d.name, p.name, p.status, p.ready, p.restarts
+    -> []  (0 rows: check label, property and relationship names against the schema)
+
+[3] run_cypher: MATCH (d:Deployment {case_id:'C12'}) RETURN d.name, d.replicas, d.ready, d.available
+    -> [{"d.name": "adservice", "d.replicas": "1 desired | 1 updated | 1 total | 1 available | 0 unavailable", "d.ready": "1/1", "d.available": "1"}, {"d.name": "cartservice", "d.replicas": "1 desired | 1 updated | 1 total | 1 available | 0 unavailable", "d.ready": "1/1", "d.available": "1"}, {"d.name": "c...
+
+[4] run_cypher: MATCH (e:Event {case_id:'C12'})-[:ABOUT]->(target) WHERE target.name CONTAINS 'recommendation' RETURN e.reason, e.message, e.count, e.first_seen_approx
+    -> [{"e.reason": "ScalingReplicaSet", "e.message": "Scaled up replica set recommendationservice-7595cbfcbd to 1", "e.count": 1, "e.first_seen_approx": "2025-11-28T07:57:28+00:00"}, {"e.reason": "FailedCreate", "e.message": "Error creating: pods \"recommendationservice-7595cbfcbd-\" is forbidden: error ...
+
+[5] run_cypher: MATCH (d:Deployment {case_id:'C12', name:'recommendationservice'})-[:USES_ACCOUNT]->(sa:ServiceAccount) RETURN sa.name, sa.exists
+    -> [{"sa.name": "recommendservices", "sa.exists": false}]
+
+[6] run_sparql: PREFIX po: <https://example.org/proofops#> SELECT ?class WHERE { ?class rdfs:subClassOf po:Fault . FILTER(STR(?class) CONTAINS "AdmissionFault") }
+    -> ERROR: ParseException: Expected SelectQuery, found 'FILTER'  (at char 395), (line:4, col:3)
+
+[7] run_sparql: PREFIX po: <https://example.org/proofops#> SELECT ?class WHERE { ?class rdfs:subClassOf po:Fault . }
+    -> [{"class": "https://example.org/proofops#CodeDefect"}, {"class": "https://example.org/proofops#SchedulingFault"}, {"class": "https://example.org/proofops#AdmissionFault"}, {"class": "https://example.org/proofops#PerformanceFault"}, {"class": "https://example.org/proofops#RuntimeFault"}, {"class": "h...
+
+=== DIAGNOSIS (gemini-3.1-flash-lite, 7s, 7 tool calls) ===
+{
+  "cause_object": "app/recommendationservice",
+  "fault_class": "AdmissionFault",
+  "proven": true,
+  "missing": [
+    "ServiceAccount/recommendservices"
+  ],
+  "explanation": "The recommendationservice deployment is failing to create pods because it references a non-existent ServiceAccount named 'recommendservices'. This prevents the service from starting, resulting in no endpoints and partial service unreachability."
+}

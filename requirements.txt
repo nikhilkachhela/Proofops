@@ -5,4 +5,5 @@ owlrl==7.6.2
 pandas==3.0.6
 pyshacl==0.40.1
 python-dotenv==1.2.4
+google-genai==3.7.0
 rdflib==7.6.0

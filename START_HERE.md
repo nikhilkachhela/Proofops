@@ -58,7 +58,7 @@ The details are in `README.md` and `results/evaluation.md`.
    ```
 3. **Download the data** (about 200 MB; it isn't in Git):
    ```bash
-   python scripts/scale_selection.py --total 60 --download
+   python scripts/download_data.py    # downloads exactly the 60 committed cases + index.jsonl
    ```
 4. **Build everything:**
    ```bash
@@ -68,7 +68,8 @@ The details are in `README.md` and `results/evaluation.md`.
    python scripts/evaluate.py          # scores -> results/evaluation.md
    python scripts/sparql_queries.py AdmissionFault
    ```
-5. **Load the saved queries.** In Neo4j Desktop, go to Query, select database **proofops**, open the saved-queries panel, click upload and pick the files in `neo4j/saved_queries/`.
+5. **Load the saved queries.** In Neo4j Desktop, go to Query, open the saved-queries panel, choose import and pick `neo4j/saved_queries/proofops_saved_queries.csv` (Neo4j Desktop 2 imports CSV only, not `.cypher` files). Select database **proofops** before running them.
+6. **Optional: the LLM agent.** Get a free key at https://aistudio.google.com/apikey, add `GEMINI_API_KEY=...` to `.env`, then `python scripts/agent.py diagnose C06`. See `docs/LLM_AGENT.md`.
 
 ## 5. How we work together in Git
 

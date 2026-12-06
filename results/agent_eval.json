@@ -1,0 +1,63 @@
+{
+  "llm_only": {
+    "cases": "18",
+    "accuracy@1": "61% (11/18)",
+    "class accuracy": "50% (9/18)",
+    "claims proven": "94% (17/18)",
+    "proven AND correct (precision of 'proven')": "65% (11/17)",
+    "WRONG but claimed proven": "33% (6/18)",
+    "correct but not proven": "0% (0/18)",
+    "no answer / error": "0% (0/18)",
+    "avg tool calls": "10.0",
+    "avg seconds": "32.5",
+    "faithfulness (LLM judge, 1-5)": "4.89 (n=18)"
+  },
+  "llm_contract": {
+    "cases": "18",
+    "accuracy@1": "50% (9/18)",
+    "class accuracy": "39% (7/18)",
+    "claims proven": "44% (8/18)",
+    "proven AND correct (precision of 'proven')": "75% (6/8)",
+    "WRONG but claimed proven": "11% (2/18)",
+    "correct but not proven": "17% (3/18)",
+    "no answer / error": "0% (0/18)",
+    "avg tool calls": "10.3",
+    "avg seconds": "38.2",
+    "faithfulness (LLM judge, 1-5)": "4.89 (n=18)"
+  },
+  "proofops_engine": {
+    "cases": "18",
+    "accuracy@1": "61% (11/18)",
+    "class accuracy": "39% (7/18)",
+    "claims proven": "72% (13/18)",
+    "proven AND correct (precision of 'proven')": "69% (9/13)",
+    "WRONG but claimed proven": "22% (4/18)",
+    "correct but not proven": "11% (2/18)",
+    "no answer / error": "0% (0/18)",
+    "avg tool calls": "0.0",
+    "avg seconds": "0.0",
+    "faithfulness (LLM judge, 1-5)": "n/a"
+  },
+  "by_category_accuracy@1": {
+    "admission": {
+      "llm_only": "100% (4/4)",
+      "llm_contract": "75% (3/4)"
+    },
+    "codedefect": {
+      "llm_only": "33% (3/9)",
+      "llm_contract": "33% (3/9)"
+    },
+    "infrastructure": {
+      "llm_only": "67% (2/3)",
+      "llm_contract": "67% (2/3)"
+    },
+    "performance": {
+      "llm_only": "100% (1/1)",
+      "llm_contract": "0% (0/1)"
+    },
+    "runtime": {
+      "llm_only": "100% (1/1)",
+      "llm_contract": "100% (1/1)"
+    }
+  }
+}
