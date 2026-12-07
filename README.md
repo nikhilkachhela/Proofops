@@ -60,21 +60,25 @@ OWL ontology (8 fault classes, 48 root causes, from the benchmark taxonomy) + SH
 ## Run it
 
 ```bash
-python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt rdflib pyshacl owlrl
+python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 cp .env.example .env                                   # set NEO4J_PASSWORD; start Neo4j
-python scripts/download_data.py                        # the committed 60-case sample (seed 42), ~220 MB
+python scripts/download_data.py                        # the committed 60-case sample (seed 42), ~230 MB, pinned to dataset release v1.0.0
 python scripts/build_graph.py                          # 60 incident graphs into database 'proofops'
 python scripts/build_ontology.py                       # OWL ontology + SHACL contracts from the benchmark taxonomy
 python scripts/diagnose.py                             # verdicts for every case, written to Neo4j + results/
 python scripts/evaluate.py                             # scoring vs the answer key -> results/evaluation.md
 python scripts/sparql_queries.py AdmissionFault        # the semantic competency questions
-python scripts/profile_data.py --no-download           # data checks (checksums, integrity, coverage)
 
 # LLM agent layer (needs a free GEMINI_API_KEY in .env, see docs/LLM_AGENT.md)
 python scripts/agent.py ask "In case C06, why are pods for currencyservice not being created?"   # GraphRAG
 python scripts/agent.py diagnose C06                   # agent may say 'proven' only if the SHACL contract passes
 python scripts/evaluate_agent.py                       # LLM alone vs LLM + contract on the 43 test cases
 ```
+
+Notes for a fresh setup:
+* If Hugging Face rate-limits the download, `download_data.py` waits and retries by itself (a few minutes).
+* `build_graph.py --dry-run` counts 23,385 relationships; Neo4j holds **23,246**, because 139 edges whose endpoint node is missing are skipped at load time (`docs/DATA_NOTES.md` §8).
+* `docs/DATA_PROFILE.md` is a committed snapshot of the data checks. `scripts/profile_data.py` regenerates it from its own sample download (2 cases per category), so don't run it with `--no-download` on a fresh clone, and don't commit its output from one.
 
 Saved Neo4j queries are in `neo4j/saved_queries/`. Neo4j Desktop 2 imports saved queries only as CSV: in Query, open the saved-queries panel, choose import, and pick `neo4j/saved_queries/proofops_saved_queries.csv` (a "ProofOps demo" folder with all 16 queries; select database `proofops` before running them).
 

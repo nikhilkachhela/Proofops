@@ -1,102 +1,97 @@
-# START HERE (for Divesh)
+# START HERE
 
-Welcome to the ProofOps repo. This page gets you from zero to running everything, and explains what's where.
+This page gets you from a fresh clone to a running ProofOps demo, and explains what's where. It takes about 30 minutes, most of it installing Neo4j and building the graph.
 
 ## 1. What ProofOps is (1 minute)
 
 ProofOps diagnoses failures in Kubernetes systems, and only calls a cause **proven** when an *evidence contract* is satisfied:
 
-1. **It happened first.** The cause existed no later than the first symptom, within a time tolerance.
+1. **It happened first.** The cause existed no later than the first symptom, within a stated time tolerance.
 2. **It is connected.** A call path links a symptomatic service to the affected component.
 3. **Something else agrees.** A signal of a different kind corroborates it.
 
 All three present means **SUPPORTED**. Anything missing means **PLAUSIBLE**, together with the list of what is missing.
 
-**Neo4j** stores what was observed in each incident and finds the paths. **The OWL ontology + SHACL contracts** decide whether a path counts as proof.
+**Neo4j** stores what was observed in each incident and finds the paths. **The OWL ontology + SHACL contracts** decide whether a path counts as proof. **An LLM agent (Gemini)** investigates through read-only tools and may say "proven" only when the contract returns SUPPORTED.
 
-**Data:** Cloud-OpsBench (public, MIT license), 60 real recorded incidents from the Online Boutique app.
+**Data:** Cloud-OpsBench (public, MIT license), 60 real recorded incidents from the Online Boutique app, release v1.0.0. 17 dev cases were used to write the rules; 43 test cases were held out. The answer key is used only by the evaluation scripts.
 
-## 2. Where we are (as of November 3, 2026)
+## 2. Results at a glance
 
-| Done | Result |
-|---|---|
-| 60 incidents in Neo4j | 10,628 nodes, 23,246 relationships; every edge labeled observed / extracted / inferred |
-| Ontology + SHACL contracts | Generated from the benchmark's taxonomy: 8 fault classes, 48 root causes |
-| Diagnosis engine (`scripts/diagnose.py`) | Writes 151 diagnoses and 262 evidence items back into Neo4j |
-| Evaluation on 43 held-out cases | ProofOps 77% correct component vs 23% graph-only vs 9% symptom-only; 72% correct fault class |
+| What | Result | Source |
+|---|---|---|
+| Graph | 60 incidents, 10,628 nodes, 23,246 relationships; every edge labeled observed / extracted / inferred | `scripts/build_graph.py` |
+| Contract engine, 43 test cases | 77% right component (graph-only baseline 23%, symptom-only 9%); 58% fully proven; 80% of proven answers correct | `results/evaluation.md` |
+| LLM agent, 18 of 43 test cases | wrong-but-claimed-proven drops from 33% (LLM alone) to 11% (LLM + contract); accuracy 61% → 50% | `results/agent_eval.md` |
+| Research paper (MetaRCA, FSE 2026) | Re-implemented as MetaRCA-lite; runs on the 14 of 60 incidents that have metrics | `research/metarca/results.md` |
 
-The details are in `README.md` and `results/evaluation.md`.
+## 3. Set it up (fresh clone)
 
-**Professor feedback at the midpoint (October 28):** "show real work and real progress." The work above is the answer to that. **Next class: November 4.**
+You need Python 3.11+, Git, about 1 GB of free disk space, and Neo4j Desktop.
 
-## 3. Where everything is
-
-| Folder | What's inside |
-|---|---|
-| `deliverables/decks/` | Slide decks and presenter notes (midpoint deck, progress deck, presenter guide) |
-| `deliverables/proposals/` | Our submitted proposal, an earlier draft, and the alternatives we considered (CleanSport, EligibleXI, CloudBlast) |
-| `deliverables/research/` | A **project write-up** in research-paper format. Note: this is *not* the research-paper assignment (see section 6) |
-| `deliverables/web/` | Data and schema sheet; MetaRCA paper presentation (open the `.html` in a browser) |
-| `scripts/` | All code: case selection, graph build, ontology build, diagnosis, evaluation, SPARQL, data profiling |
-| `ontology/`, `contracts/` | OWL ontology (open in Protégé) and SHACL contracts |
-| `neo4j/saved_queries/` | 15 tested Neo4j queries used in the demos (one per competency question) |
-| `results/` | `evaluation.md`, `per_case.csv`, `diagnoses.json` |
-| `docs/` | Data notes, data profile, how the first 10 cases were chosen |
-| `prototype/` | Early prototype on hand-written cases (reference only) |
-
-## 4. Set it up on your machine (about 30 minutes)
-
-1. **Clone the repo.** Accept the GitHub invite first, then:
+1. **Clone and install:**
    ```bash
    git clone https://github.com/nikhilkachhela/Proofops.git && cd Proofops
    python3 -m venv .venv && source .venv/bin/activate
    pip install -r requirements.txt
    ```
-2. **Set up Neo4j.** Install Neo4j Desktop, create a local instance, set a password and start it. Then:
+2. **Set up Neo4j.** Install [Neo4j Desktop](https://neo4j.com/download/), create a local instance, set a password and start it. It must listen on `bolt://localhost:7687`. Then:
    ```bash
-   cp .env.example .env      # put your Neo4j password in .env (never commit .env)
+   cp .env.example .env              # put your Neo4j password in .env (never commit .env)
+   python scripts/check_neo4j.py     # should print "[ok] Logged in"
    ```
-3. **Download the data** (about 200 MB; it isn't in Git):
+3. **Download the data** (about 230 MB; it isn't in Git):
    ```bash
-   python scripts/download_data.py    # downloads exactly the 60 committed cases + index.jsonl
+   python scripts/download_data.py   # exactly the 60 committed cases + index.jsonl, pinned to release v1.0.0
    ```
+   If Hugging Face rate-limits you, the script waits and retries on its own.
 4. **Build everything:**
    ```bash
    python scripts/build_graph.py       # 60 incident graphs into database 'proofops' (about 3 min)
-   python scripts/build_ontology.py    # OWL + SHACL from the taxonomy
-   python scripts/diagnose.py          # verdicts for every case, written into Neo4j
+   python scripts/build_ontology.py    # OWL + SHACL from the benchmark taxonomy
+   python scripts/diagnose.py          # verdicts for every case, written into Neo4j and results/
    python scripts/evaluate.py          # scores -> results/evaluation.md
    python scripts/sparql_queries.py AdmissionFault
    ```
-5. **Load the saved queries.** In Neo4j Desktop, go to Query, open the saved-queries panel, choose import and pick `neo4j/saved_queries/proofops_saved_queries.csv` (Neo4j Desktop 2 imports CSV only, not `.cypher` files). Select database **proofops** before running them.
-6. **Optional: the LLM agent.** Get a free key at https://aistudio.google.com/apikey, add `GEMINI_API_KEY=...` to `.env`, then `python scripts/agent.py diagnose C06`. See `docs/LLM_AGENT.md`.
+   `build_graph.py` creates the database `proofops` and replaces only the 60 ProofOps cases each time it runs. Creating a named database needs the Enterprise edition, which Neo4j Desktop includes; Neo4j Community Server can't, so use Neo4j Desktop.
+5. **Load the saved queries.** In Neo4j Desktop, go to Query, open the saved-queries panel, choose import and pick `neo4j/saved_queries/proofops_saved_queries.csv` (Neo4j Desktop 2 imports CSV only, not `.cypher` files). You get a "ProofOps demo" folder with 16 queries. Select database **proofops** before running them.
+6. **Optional: the LLM agent.** Get a free key at https://aistudio.google.com/apikey and add `GEMINI_API_KEY=...` to `.env`. Then:
+   ```bash
+   python scripts/agent.py diagnose C06                 # proven only if the SHACL contract says SUPPORTED
+   python scripts/agent.py diagnose C12                 # right cause, but no corroborating signal: proven = false
+   python scripts/agent.py diagnose C12 --no-contract   # the same agent without the contract claims proof
+   ```
+   The free tier has a daily request limit; if it runs out, the agent switches model. Saved outputs of these three runs are in `docs/demo_backup/`. See `docs/LLM_AGENT.md`.
 
-## 5. How we work together in Git
+## 4. A 3-minute tour
+
+1. **Neo4j, query `06_cq2_c06_graph`:** incident C06. A Deployment references a service account that doesn't exist; the same warning appears for other services as start-up noise, and only the graph link separates cause from noise.
+2. **Neo4j, query `11_cq5_verdicts_all`:** every case's verdict (SUPPORTED / PLAUSIBLE) and what is missing.
+3. **Terminal, `python scripts/agent.py diagnose C06`:** the agent investigates with its own Cypher queries and asks the contract.
+4. **Protégé:** open `ontology/proofops.ttl`, start the HermiT reasoner, and see `dx_C06` classified as an `AdmissionFaultDiagnosis`.
+
+## 5. Where everything is
+
+| Path | What's inside |
+|---|---|
+| `scripts/` | All code: case selection, download, graph build, ontology build, diagnosis engine, evaluation, LLM agent, SPARQL, data profiling |
+| `ontology/`, `contracts/` | OWL ontology (open in Protégé) and SHACL contracts |
+| `neo4j/saved_queries/` | 16 tested Neo4j queries (one per competency question) as `.cypher` files plus the CSV import |
+| `results/` | `evaluation.md`, `per_case.csv`, `diagnoses.json`, `agent_eval.md`, `agent_runs.jsonl` |
+| `research/metarca/` | MetaRCA-lite: code, results, slides (research-paper assignment) |
+| `docs/` | Data notes, data profile, LLM agent notes, demo backup outputs, final audit |
+| `deliverables/decks/` | Midpoint and final slide decks |
+| `deliverables/research/` | Final summary (write-up) and the earlier project write-up |
+| `deliverables/proposals/` | The submitted proposal, an earlier draft, and the alternatives we considered |
+| `prototype/` | Early prototype on hand-written cases (reference only, not used for results) |
+
+## 6. Working on the repo
 
 ```bash
-git pull                     # ALWAYS first, before you start
-git checkout -b research-paper    # one branch per piece of work
-# ... work ...
+git pull                          # always first
+git checkout -b my-change         # one branch per piece of work
 git add -A && git commit -m "what you did, in one sentence"
-git push -u origin research-paper # then open a Pull Request on GitHub, or tell Nikhil to merge
+git push -u origin my-change      # then open a pull request
 ```
 
-**Never commit:** `.env` (passwords), `data/raw/` (the dataset) or `.venv/`. The `.gitignore` already blocks these.
-
-## 6. What you own next: the research-paper assignment
-
-**The assignment** (from the syllabus and TA Sai): pick an *existing* published paper related to our project, **implement it practically**, show its weaknesses **with evidence**, and explain how every number in it is computed. The presentation is in Week 13. The professor cares about *why* and *how*, not just the output.
-
-**Proposed paper:** *Cloud-OpsBench: A Reproducible Benchmark for Agentic Root Cause Analysis in Cloud Systems* (arXiv:2603.00468). It uses the same data as ProofOps. The code, agents and evaluator are at github.com/LLM4Ops/Cloud-OpsBench. Confirm the choice with the professor first; the fallback is MetaRCA (FSE 2026).
-
-**Plan:**
-1. Read the paper's sections 1–4. Write down how each metric is defined.
-2. Clone their repo. Run their baseline agent on **5 cases** with a cheap model, and record the cost and time.
-3. Run it on our **43 test cases** and compute their metrics yourself.
-4. Count the cases where their agent's answer is **right but not proven** (incomplete evidence). That's the drawback to show.
-5. Compare with ProofOps on the same cases (`results/per_case.csv`).
-
-**Questions to ask the professor first:**
-* Is a benchmark paper acceptable, or must it be a knowledge-graph paper?
-* How much reproduction is enough?
-* Written report, demo, or both?
+**Never commit:** `.env` (passwords and keys), `data/raw/` (the dataset) or `.venv/`. The `.gitignore` already blocks these.
