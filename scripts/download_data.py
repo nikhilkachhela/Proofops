@@ -4,7 +4,11 @@ Reads the committed case list data/selected_cases.json (seed 42, made by scale_s
 those case folders from Hugging Face (LLM4Ops/Cloud-OpsBench, MIT), plus index.jsonl, manifest.json and
 release.json. index.jsonl holds the answer key: it is used only by evaluate.py / evaluate_agent.py for scoring.
 
-Usage: .venv/bin/python scripts/download_data.py [--revision main]
+The download is pinned to dataset release v1.0.0 (Hugging Face commit 1a02e543...), the version all results in
+results/ were computed on. (Release v1.0.1, published later, has byte-identical files for our 60 cases; the pin
+keeps it that way if the dataset changes again.) Pass --revision main to get the latest release instead.
+
+Usage: .venv/bin/python scripts/download_data.py [--revision <commit or branch>]
 Re-running is safe: files already present are skipped. If Hugging Face rate-limits you, wait and run it again.
 """
 import argparse, json
@@ -14,11 +18,12 @@ from huggingface_hub import snapshot_download
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "LLM4Ops/Cloud-OpsBench"
+REVISION_V1_0_0 = "1a02e54329cc82aeef31ff8c4509cc7e68483ef5"   # dataset release v1.0.0
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--revision", default="main")
+    ap.add_argument("--revision", default=REVISION_V1_0_0)
     a = ap.parse_args()
     sel = json.loads((ROOT / "data/selected_cases.json").read_text())
     patterns = [f"benchmark/{k}/**" for k in sel["case_keys"]] + ["index.jsonl", "manifest.json", "release.json"]
