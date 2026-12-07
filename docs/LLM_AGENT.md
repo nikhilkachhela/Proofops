@@ -41,6 +41,7 @@ contract check on that exact cause and class, the answer is downgraded to `prove
 - The agent never sees the benchmark answer key, the case folder names or the engine's verdicts.
 - The few-shot example queries in the prompt use dev cases only (C03, C06, C08, C09).
 - The answer key is read only by `evaluate_agent.py`, after the agent has answered.
+- Engine answers are filtered from query **results** as well as blocked by name (added 2026-12-06): any row containing a `Diagnosis`/`Evidence`/`MetaNode` node or relationship, an engine-only property, or a verdict string is withheld, because those nodes also carry `case_id`. The recorded evaluation runs predate this fix; an audit of all 379 tool calls found that no verdict was ever returned to the agent, so the results stand.
 
 ## Demo commands
 

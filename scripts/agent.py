@@ -27,6 +27,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from neo4j import GraphDatabase, RoutingControl
+from neo4j.graph import Node as GraphNode, Path as GraphPath, Relationship as GraphRel
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -42,6 +43,15 @@ FAULT_CLASSES = list(engine.ALLOWED)
 
 WRITE = re.compile(r"\b(CREATE|MERGE|DELETE|DETACH|SET|REMOVE|DROP|FOREACH|LOAD\s+CSV|CALL\s*\{|CALL\s+(?!db\.schema\.)[\w.]+)\b", re.I)
 HIDDEN = re.compile(r"\b(Diagnosis|Evidence|MetaNode|ABOUT_CAUSE|HAS_EVIDENCE|DERIVED_FROM|META_CAUSES)\b")
+# The query check above only catches queries that NAME the engine's nodes. Engine nodes also carry case_id, so
+# e.g. MATCH (n {case_id:'C06'}) RETURN n would still reach them. Second layer: filter the RESULTS (_engine_value).
+ENGINE_LABELS = {"Diagnosis", "Evidence", "MetaNode"}
+ENGINE_RELS = {"ABOUT_CAUSE", "HAS_EVIDENCE", "DERIVED_FROM", "META_CAUSES"}
+ENGINE_PROPS = {"cause_object", "cause_kind", "fault_class"}   # property keys only engine nodes have
+ENGINE_STRINGS = ENGINE_LABELS | ENGINE_RELS | {"SUPPORTED", "PLAUSIBLE", "NO_PATTERN",
+                                                "TemporalPrecedence", "DependencyPath", "CorroboratingSignal"}
+ENGINE_PROP_ACCESS = re.compile(r"\.\s*(cause_object|cause_kind|fault_class|why|detail|kind|rank|missing)\b"
+                                r"|\[\s*['\"](cause_object|cause_kind|fault_class|why|detail|kind|rank|missing)['\"]\s*\]")
 
 SCHEMA = """Neo4j database 'proofops'. One sub-graph per incident; EVERY node has case_id (e.g. 'C06'): always filter on it.
 Nodes (key properties):
@@ -95,6 +105,21 @@ def driver():
     return _drv
 
 
+def _engine_value(v):
+    """True if a returned value is, or contains, one of the engine's own answers."""
+    if isinstance(v, GraphNode):
+        return bool(ENGINE_LABELS & set(v.labels))
+    if isinstance(v, GraphRel):
+        return v.type in ENGINE_RELS or any(_engine_value(n) for n in v.nodes if n is not None)
+    if isinstance(v, GraphPath):
+        return any(_engine_value(x) for x in list(v.nodes) + list(v.relationships))
+    if isinstance(v, dict):
+        return bool(ENGINE_PROPS & set(v)) or any(_engine_value(x) for x in v.values())
+    if isinstance(v, (list, tuple)):
+        return any(_engine_value(x) for x in v)
+    return isinstance(v, str) and v in ENGINE_STRINGS
+
+
 def _short(rows):
     text = json.dumps(rows, default=str)
     return text if len(text) <= MAX_CHARS else text[:MAX_CHARS] + " ...[truncated]"
@@ -116,14 +141,18 @@ def run_cypher(query: str) -> str:
     q = query.strip().rstrip(";")
     if WRITE.search(q):
         out = "REFUSED: read-only. Writes and procedure calls are not allowed."
-    elif HIDDEN.search(q):
+    elif HIDDEN.search(q) or ENGINE_PROP_ACCESS.search(q):
         out = "REFUSED: Diagnosis/Evidence/MetaNode are the engine's own answers and are hidden from the agent."
     else:
         try:
             recs = driver().execute_query(q, database_=DB, routing_=RoutingControl.READ)[0]
-            rows = [r.data() for r in recs[:MAX_ROWS]]
-            out = _short(rows) + (f"  ({len(recs)} rows, first {MAX_ROWS} shown)" if len(recs) > MAX_ROWS else "")
-            if not recs:
+            kept = [r for r in recs if not any(_engine_value(v) for v in r.values())]
+            hidden = len(recs) - len(kept)
+            rows = [r.data() for r in kept[:MAX_ROWS]]
+            out = _short(rows) + (f"  ({len(kept)} rows, first {MAX_ROWS} shown)" if len(kept) > MAX_ROWS else "")
+            if hidden:
+                out += f"  ({hidden} row(s) withheld: they contain the engine's own answers)"
+            if not kept:
                 out += "  (0 rows: check label, property and relationship names against the schema)"
         except Exception as e:                       # the error goes back to the LLM so it can fix its own query
             out = f"ERROR: {type(e).__name__}: {str(e)[:400]}"
