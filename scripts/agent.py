@@ -20,12 +20,21 @@ Usage:
   .venv/bin/python scripts/agent.py diagnose C06 --no-contract
 Needs GEMINI_API_KEY in .env (free key: https://aistudio.google.com/apikey). Model: PROOFOPS_MODEL (default below).
 """
-import json, os, re, sys, time
+import json, logging, os, re, sys, time
 from pathlib import Path
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+
+# The library prints a style notice ("Direct use of automatic function calling ... not recommended")
+# on every run. It is not an error; hide only that message so the demo output stays readable.
+logging.getLogger("google_genai.models").addFilter(
+    lambda rec: "automatic function calling" not in rec.getMessage())
+# Same for "non-text parts in the response": printed when the model wants one more tool call after our
+# limit; agent.diagnose() then asks it for the final JSON, so nothing is lost.
+logging.getLogger("google_genai.types").addFilter(
+    lambda rec: "non-text parts in the response" not in rec.getMessage())
 from neo4j import GraphDatabase, RoutingControl
 from neo4j.graph import Node as GraphNode, Path as GraphPath, Relationship as GraphRel
 
