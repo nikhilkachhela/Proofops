@@ -214,7 +214,7 @@ def main():
            for k, v in sorted(changed.items(), key=lambda kv: -kv[1])[:12]]
     out = ROOT / "research/metarca"
     (out / "results.md").write_text("\n".join(md) + "\n")
-    (out / "results.json").write_text(json.dumps({"rows": rows, "learned_edges": {" | ".join(k): v for k, v in changed.items()}}, indent=2, default=str))
+    (out / "results.json").write_text(json.dumps({"rows": rows, "learned_edges": dict(sorted((" | ".join(k), v) for k, v in changed.items()))}, indent=2, default=str))
 
     drv.execute_query("MATCH (n:MetaNode) DETACH DELETE n", database_=DB)
     for (pat, t1, m1, t2, m2), b in changed.items():
