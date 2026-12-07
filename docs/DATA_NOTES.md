@@ -95,3 +95,8 @@ Legend: ✅ found · 🟡 partial/weak · ❌ not available
 - Store event time as `observed_at_approx` plus a `time_uncertainty_s`, and keep the raw `age` string as provenance.
 - Each node/edge carries `case_id` and a `source` (exact kubectl command key or log file + line index).
 - Don't load `metadata.json` `result`, `difficulty`, or anything from `index.jsonl`.
+
+## 8. Later notes (dated)
+
+- **2026-10-28 — entity-resolution measurement.** The first measurement of pod-name resolution (uncommitted run) gave **40%**. The cause was the measurement, not the data: escaped newlines (`\n`) inside JSON strings glued pod names to neighbouring text, and platform pods (monitoring, mesh, DNS, fault injector) were counted as failures. With both fixed, **303 of 311** application pod names resolve to their Deployment (**97%**); see `docs/DATA_PROFILE.md` §5.
+- **2026-10-28 — graph size, dry run vs loaded.** `build_graph.py --dry-run` reports 10,628 nodes and **23,385** relationships for the 60 cases. The load skips **139** relationships whose endpoint node doesn't exist (18 `ABOUT`, 121 `RUNS_ON`; the loader prints `[warn] ... skipped`), so Neo4j holds **23,246**. 23,246 is the number used in the deck and write-ups.
