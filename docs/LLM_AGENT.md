@@ -86,8 +86,8 @@ without losing accuracy?*
 - tool calls and time per case;
 - faithfulness (LLM-as-judge, 1–5): are the explanation's claims backed by the tool outputs the agent saw?
 
-**Results:** these are the 18 of 43 test cases completed under both conditions. The free tier allows 500 requests per
-model per day, and that stopped the run. Full table: [`results/agent_eval.md`](../results/agent_eval.md); every run,
+**Results:** these are the 18 of 43 test cases completed under both conditions. The free-tier daily limit
+stopped the run. Full table: [`results/agent_eval.md`](../results/agent_eval.md); every run,
 with its tool trace, is in `results/agent_runs.jsonl`.
 
 | Metric (18 test cases) | LLM alone | LLM + contract |
@@ -110,6 +110,6 @@ To re-score without calling the LLM: `--score-only`.
 - The LLM-as-judge uses the same model that wrote the answers. It is a sanity check, not an independent grader.
 - `check_contract` reuses the engine's candidate patterns. The agent can only prove causes the rules can
   observe, so it inherits the engine's blind spots (for example, few metric signals).
-- The free tier allows 500 requests per model per day. When one model's daily quota is used up, the agent switches to
+- When one model's free-tier daily limit is used up, the agent switches to
   the next model automatically (`gemini-3.1-flash-lite`, then `gemini-2.5-flash-lite`). Saved demo runs are in
   `docs/demo_backup/`.

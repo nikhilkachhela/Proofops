@@ -34,7 +34,7 @@ import diagnose as engine  # noqa: E402  (reuses the engine: Case, symptoms, can
 
 load_dotenv(ROOT / ".env")
 MODEL = os.getenv("PROOFOPS_MODEL", "gemini-3.5-flash-lite")
-# Free tier = 500 requests per model per day. If the day's quota is used up, switch to the next model at once.
+# The free tier has a daily request limit per model. If the day's quota is used up, switch to the next model at once.
 FALLBACKS = [m for m in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite") if m != MODEL]
 DB = "proofops"
 MAX_ROWS, MAX_CHARS, MAX_CONTRACT_CHECKS = 30, 6000, 3
