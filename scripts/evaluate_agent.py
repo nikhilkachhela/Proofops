@@ -14,7 +14,7 @@ Usage: .venv/bin/python scripts/evaluate_agent.py [--limit N] [--no-judge] [--sc
   --score-only  score the cached runs without calling the LLM (e.g. after hitting the free-tier daily quota).
 Only cases finished under BOTH conditions are scored, so the comparison stays paired.
 """
-import csv, json, os, sys, time
+import csv, json, os, re, sys, time
 from collections import Counter
 from pathlib import Path
 
@@ -64,6 +64,8 @@ def norm(obj):
     if not obj:
         return obj
     kind, _, name = str(obj).partition("/")
+    if kind == "pod":   # a pod name is <deployment>-<replicaset hash>-<pod id>: score the app that owns it
+        name = re.sub(r"-[a-z0-9]{8,10}-[a-z0-9]{5}$", "", name)
     return f"app/{name}" if kind in ("deployment", "service", "svc", "pod", "app") else obj
 
 
@@ -94,6 +96,15 @@ def summarize(rows):
 def main():
     limit = int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None
     use_judge = "--no-judge" not in sys.argv
+    # An experiment must use one model throughout: no automatic fallback to another model. When the daily quota of
+    # this model runs out, stop; every finished run is cached, so the same command resumes the next day.
+    agent.FALLBACKS.clear()
+    if "--score-only" not in sys.argv:   # without the graph every tool call fails and the runs would be meaningless
+        try:
+            agent.driver().verify_connectivity()
+        except Exception as e:
+            sys.exit(f"Neo4j is not reachable ({type(e).__name__}). Start the proofops-local instance in Neo4j "
+                     "Desktop, then run this again. No LLM requests were made.")
     key = answer_key()
     cases = sorted(key)[:limit] if limit else sorted(key)
     done = {}
@@ -103,7 +114,10 @@ def main():
             if r.get("model") == agent.MODEL:
                 done[(r["case"], r["condition"])] = r
 
+    quota_out = False
     for i, cid in enumerate([] if "--score-only" in sys.argv else cases, 1):
+        if quota_out:
+            break
         for cond in CONDITIONS:
             if (cid, cond) in done:
                 continue
@@ -113,6 +127,11 @@ def main():
                 err = None
             except Exception as e:          # record and move on; a rerun retries it
                 print(f"  {cid} {cond}: ERROR {type(e).__name__}: {str(e)[:150]}")
+                if "daily quota exhausted" in str(e):
+                    print(f"\nDaily quota for {agent.MODEL} is used up. Stopping here; finished runs are saved. "
+                          "Run the same command tomorrow to resume.", flush=True)
+                    quota_out = True
+                    break
                 continue
             rec = dict(case=cid, condition=cond, model=agent.MODEL, cause_object=ans.get("cause_object"),
                        fault_class=ans.get("fault_class"), proven=bool(ans.get("proven")), missing=ans.get("missing"),

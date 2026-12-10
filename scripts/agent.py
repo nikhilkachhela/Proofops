@@ -238,7 +238,9 @@ def _gen(**kw):
         except genai.errors.ClientError as e:
             if e.code != 429:
                 raise
-            if "PerDay" in str(e) and FALLBACKS:
+            if "PerDay" in str(e):
+                if not FALLBACKS:        # no model left to switch to (evaluate_agent.py clears the list on purpose)
+                    raise RuntimeError(f"Gemini daily quota exhausted for {MODEL}")
                 old, MODEL = MODEL, FALLBACKS.pop(0)
                 print(f"  (daily free quota used up for {old}; switching to {MODEL})", flush=True)
             else:

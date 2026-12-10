@@ -87,23 +87,31 @@ without losing accuracy?*
 - tool calls and time per case;
 - faithfulness (LLM-as-judge, 1–5): are the explanation's claims backed by the tool outputs the agent saw?
 
-**Results:** these are the 18 of 43 test cases completed under both conditions. The free-tier daily limit
-stopped the run. Full table: [`results/agent_eval.md`](../results/agent_eval.md); every run,
+**Results:** all 43 held-out test cases under both conditions, 86 runs, one model (gemini-3.5-flash-lite) throughout.
+The free-tier daily limit paused the run at 18 cases before the Dec 7 presentation (the slides show those numbers);
+it was completed on Dec 10. Full table: [`results/agent_eval.md`](../results/agent_eval.md); every run,
 with its tool trace, is in `results/agent_runs.jsonl`.
 
-| Metric (18 test cases) | LLM alone | LLM + contract |
-|---|---|---|
-| Right component, first answer | 61% | 50% |
-| Claims "proven" | 94% | 44% |
-| **Wrong but claimed proven** | **33% (6)** | **11% (2)** |
-| "Proven" answers that are right | 65% | 75% |
+| Metric (43 test cases) | LLM alone | LLM + contract | Rules engine |
+|---|---|---|---|
+| Right component, first answer | 77% (33/43) | 67% (29/43) | 77% (33/43) |
+| Claims "proven" | 98% (42/43) | 40% (17/43) | 58% (25/43) |
+| **Wrong but claimed proven** | **21% (9)** | **5% (2)** | 12% (5) |
+| "Proven" answers that are right | 79% (33/42) | 88% (15/17) | 80% (20/25) |
+| Faithfulness (LLM judge, 1-5) | 4.77 | 4.91 | n/a |
 
-The contract cut wrong-but-proven answers by two thirds.
+The contract cut wrong-but-proven answers from 9 to 2, and with it a "proven" answer is right 88% of the time,
+more often than the rules engine alone.
 
-The cost was two cases of accuracy (C24 and C30). In both, the true cause has no rule pattern, so the contract returned
-NO_PATTERN and the agent moved away from the right answer.
+The cost was four cases of accuracy. The two conditions disagree on 10 cases: the contract fixed 3 (C15, C35, C53)
+and lost 7 (C14, C24, C30, C47, C49, C54, C55). In 6 of the 7 losses the true cause has no rule pattern, so every
+contract check returned NO_PATTERN and the agent moved away from the right answer; in C14 it made no contract check.
+The contract can only certify what the rules can observe.
 
-To finish the remaining cases once the quota resets: `.venv/bin/python scripts/evaluate_agent.py` (it resumes).
+One run (C53, with contract) first failed because the LLM called a tool that does not exist (`check_sparql`);
+it was rerun and the rerun is the one scored.
+
+To rerun missing or failed cases: `.venv/bin/python scripts/evaluate_agent.py` (it resumes from the cache).
 To re-score without calling the LLM: `--score-only`.
 
 ## Limits (say them before someone asks)
@@ -111,6 +119,6 @@ To re-score without calling the LLM: `--score-only`.
 - The LLM-as-judge uses the same model that wrote the answers. It is a sanity check, not an independent grader.
 - `check_contract` reuses the engine's candidate patterns. The agent can only prove causes the rules can
   observe, so it inherits the engine's blind spots (for example, few metric signals).
-- When one model's free-tier daily limit is used up, the agent switches to
-  the next model automatically (`gemini-3.1-flash-lite`, then `gemini-2.5-flash-lite`). Saved demo runs are in
+- In the demo, when one model's free-tier daily limit is used up, the agent switches to
+  the next model automatically (`gemini-3.1-flash-lite`, then `gemini-2.5-flash-lite`). The evaluation turns this off and stops instead, so all its runs use one model. Saved demo runs are in
   `docs/demo_backup/`.
