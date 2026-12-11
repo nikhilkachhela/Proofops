@@ -22,7 +22,7 @@ All three present means **SUPPORTED**. Anything missing means **PLAUSIBLE**, tog
 |---|---|---|
 | Graph | 60 incidents, 10,628 nodes, 23,246 relationships; every edge labeled observed / extracted / inferred | `scripts/build_graph.py` |
 | Contract engine, 43 test cases | 77% right component (graph-only baseline 23%, symptom-only 9%); 58% fully proven; 80% of proven answers correct | `results/evaluation.md` |
-| LLM agent, 18 of 43 test cases | wrong-but-claimed-proven drops from 33% (LLM alone) to 11% (LLM + contract); accuracy 61% → 50% | `results/agent_eval.md` |
+| LLM agent, all 43 test cases | wrong-but-claimed-proven drops from 21% (LLM alone) to 5% (LLM + contract); "proven" answers right 79% → 88%; accuracy 77% → 67% | `results/agent_eval.md` |
 | Research paper (MetaRCA, FSE 2026) | Re-implemented as MetaRCA-lite; runs on the 14 of 60 incidents that have metrics | `research/metarca/results.md` |
 
 ## 3. Set it up (fresh clone)
